@@ -1,0 +1,114 @@
+name: Build Cyanide 2.0.11 IPA
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - name: Checkout overlay
+        uses: actions/checkout@v4
+
+      - name: Clone Cyanide Beta 8 upstream
+        run: |
+          git clone --no-checkout https://github.com/kolbicz/Cyanide-terminus.git upstream
+          git -C upstream checkout e0576d6d4675697eab3461e71c0bf74562785966
+
+      - name: Fetch ios-offsets-db kernelcache anchors
+        run: |
+          mkdir -p "$RUNNER_TEMP/overlay"
+          curl -fsSL https://raw.githubusercontent.com/Ping-2o/ios-offsets-db/ba8c984a9b23369835d97552f7090554494167b1/data/offsets.db.gz | gunzip > "$RUNNER_TEMP/overlay/offsets.db"
+
+      - name: Apply overlay
+        env:
+          OFFSETS_DB: ${{ runner.temp }}/overlay/offsets.db
+        run: |
+          python3 - <<'PY'
+          import base64, gzip, os, pathlib, subprocess, sys
+          script = pathlib.Path("apply_overlay.py")
+          script.write_bytes(gzip.decompress(base64.b64decode(pathlib.Path("apply_overlay.py.b64").read_bytes())))
+          subprocess.run([sys.executable, str(script), "upstream", os.environ["OFFSETS_DB"]], check=True)
+          PY
+
+      - name: Regenerate support matrix and run checks
+        run: |
+          cd upstream
+          set -euo pipefail
+          python3 tools/terminus/gen_support_matrix.py
+          python3 tools/terminus/gen_support_matrix.py --check
+          python3 tools/terminus/gen_kernel_manifest.py --check
+          for t in \
+            tests/ios27-layouts/test_layouts.py \
+            tests/ios27-beta-builds/test_beta_builds.py \
+            tests/terminus-profiles/test_profiles.py \
+            tests/ios27-a14-remotecall/test_a14.py \
+            tests/ios27-a13-legacy/test_a13_legacy.py \
+            tests/terminus-rc-layout/test_rc_layout.py \
+            tests/ios27-self-proc/test_allproc_anchors.py \
+            tests/ios27-self-proc/test_self_proc.py \
+            tests/terminus-only/test_offsets.py \
+            tests/ios27-live-tweaks/test_live_session_pump.py \
+            tests/springboard-session-gate/test_springboard_session_gate.py \
+            tests/allowlist-rows/test_allowlist_rows.py \
+            tests/ios27-app-decrypt/test_app_decrypt_gate.py \
+            tests/ios27-build-alias/test_build_alias.py \
+            tests/os-version-gate/test_os_version_gate.py \
+            tests/terminus-only/test_release_floor.py; do
+            echo "=== $t"
+            python3 "$t"
+          done
+
+      - name: Build unsigned IPA
+        run: |
+          cd upstream
+          bash build.sh
+          ls -l build
+
+      - name: Verify IPA
+        run: |
+          cd upstream
+          python3 - <<'PY'
+          import pathlib, plistlib, subprocess, zipfile
+          ipa = pathlib.Path("build/Cyanide-2.0.11.ipa")
+          assert ipa.is_file(), ipa
+          z = zipfile.ZipFile(ipa)
+          names = z.namelist()
+          assert "Payload/Cyanide.app/Cyanide" in names, names[:20]
+          assert "Payload/Cyanide.app/Info.plist" in names
+          assert not any("_CodeSignature" in n for n in names), "IPA is signed"
+          info = plistlib.loads(z.read("Payload/Cyanide.app/Info.plist"))
+          print("version", info.get("CFBundleShortVersionString"), info.get("CFBundleVersion"))
+          assert info["CFBundleShortVersionString"] == "2.0.11", info
+          assert str(info["CFBundleVersion"]) == "2000011", info
+          exe = pathlib.Path("/tmp/verify-Cyanide")
+          exe.write_bytes(z.read("Payload/Cyanide.app/Cyanide"))
+          exe.chmod(0o755)
+          out = subprocess.check_output(["lipo", "-info", str(exe)], text=True)
+          print(out.strip())
+          assert "arm64e" in out
+          print("IPA checked:", len(names), "entries,", ipa.stat().st_size, "bytes")
+          PY
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cyanide-2.0.11-unsigned-ipa
+          path: upstream/build/Cyanide-2.0.11.ipa
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Cyanide 2.0.11 - iOS 27.2 beta live tweaks
+          body_path: upstream/RELEASE_NOTES_2.0.11.md
+          files: upstream/build/Cyanide-2.0.11.ipa
+          fail_on_unmatched_files: true
