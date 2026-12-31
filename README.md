@@ -1,10 +1,17 @@
-# Cyanide 2.0.17 - iGG registration and open fixes
+# Cyanide 2.0.18 - iGG signing and registration fallback fixes
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
 
-Version 2.0.17 improves the steps after entitlements:
+Version 2.0.18 improves iGG signing and registration fallbacks:
+
+- **Core Mach-O patching**: activation patches every core Mach-O file in the iGG package (the app, framework, `libloader`, `iGameGodLoader`, `iGSpoof` and `bfdecrypttweak`) before CoreTrust signing. No rootful boundary path remains in a signed core file, and each slice is patched once.
+- **ChOma and fat-slice fixes**: the host CPU query uses the correct structure sizes and arm64e subtype mask. Fat signing picks the arm64e ABI v2 slice even when host detection fails, and the stream bounds and expand checks are fixed.
+- **Helper launch and registration fallbacks**: SpringBoard gets the helper sandbox grants before the first spawn. Cyanide then tries a local `posix_spawn` from Cyanide if SpringBoard spawn fails, and registers iGG directly in SpringBoard with `registerApplicationDictionary:` if no helper result arrives.
+- **Helper diagnostics and open retries**: the helper catches Objective-C exceptions from container and registration calls and puts the exception text in its result. Cyanide tries the SpringBoard open call up to ten times.
+
+Version 2.0.17 improved the steps after entitlements:
 
 - **Registration dictionary** now includes the `_LSBundlePlugins` key that TrollStore's proven uicache path always sets, even when the app has no PlugIns folder.
 - **Registration diagnostics**: the helper reports whether `registerApplicationDictionary:` exists and what it returned when registration is refused or the fallback selector is missing.
@@ -21,6 +28,6 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
 - Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.17 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.18 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
 Status: the local build and tests pass. On-device behavior is not tested on a physical iPhone.
