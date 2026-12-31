@@ -1,10 +1,18 @@
-# Cyanide 2.0.20 - sandbox slot panic and post-reboot iGG fixes
+# Cyanide 2.0.21 - self-contained iGG signing and registration hardening
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
 
-Version 2.0.20 fixes the power-off and the post-reboot iGG failure:
+Version 2.0.21 makes iGG signing self-contained and hardens registration:
+
+- **No Security.framework signing**: RSA PKCS#1 v1.5 SHA-256 signing is now self-contained C code in `igg_coretrust.c`. It does not need Security.framework, SecKey or securityd, so a missing or late securityd service after reboot cannot break signing. The signing output is byte-identical to OpenSSL.
+- **DER-sorted CMS certificates**: the iGG CMS and the helper CMS now put the four certificates in DER `SET OF` order.
+- **Helper registration hardening**: the containerized dictionary omits `_LSBundlePlugins` and the unknown `BundleContainer` key. The copied app bundle gets uid/gid 33 and normal app permissions. The helper waits up to 15 seconds for the new bundle path and still tries legacy, URL and LaunchServices rebuild registration when the first call reports no error but no bundle appears. The direct SpringBoard fallback also tries a LaunchServices rebuild and checks `applicationIsInstalled:`.
+- **Transactional installs and cleanup**: `.deb` installs restore the old files and old record on failure, remove old files only after the new payload commits, wait up to 45 seconds for the helper, and handle an orphan prefix, stale records without a prefix and pending iGG cleanup.
+- **Sandbox slot cleanup**: the unused `procmgr_unsandbox` helper now uses the real `~0` empty sandbox slot and rejects raw 0.
+
+Version 2.0.20 fixed the power-off and the post-reboot iGG failure:
 
 - **Sandbox slot panic fix**: the local helper spawn from 2.0.19 wrote raw `0` into Cyanide's sandbox label slot. XNU uses raw `~0` (`MAC_LABEL_NULL_SLOT`) for an empty slot, and raw 0 decodes to a bogus policy pointer, so the next sandbox check panicked. Cyanide now writes the raw empty-slot sentinel, verifies the readback, and restores the old raw slot on every path, including failed spawns. An unexpected slot value is left unchanged and the SpringBoard spawn fallback runs instead.
 - **Boot marker hardening**: Ephemeral Jailbreak now stores and flushes both the boot UUID and the boot time at install and before signing. The launch check purges stale records, prefix files and iGG aliases when the boot marker is missing or changed, so an interrupted activation cannot leave a half-signed prefix behind.
@@ -43,6 +51,6 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
 - Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID and boot time check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.20 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.21 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
 Status: the local build and tests pass. On-device behavior is not tested on a physical iPhone.
