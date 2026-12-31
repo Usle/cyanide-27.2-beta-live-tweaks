@@ -1,10 +1,18 @@
-# Cyanide 2.0.19 - iGG helper spawn and iOS 27 registration fixes
+# Cyanide 2.0.20 - sandbox slot panic and post-reboot iGG fixes
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
 
-Version 2.0.19 fixes iGG activation on stock iOS 27:
+Version 2.0.20 fixes the power-off and the post-reboot iGG failure:
+
+- **Sandbox slot panic fix**: the local helper spawn from 2.0.19 wrote raw `0` into Cyanide's sandbox label slot. XNU uses raw `~0` (`MAC_LABEL_NULL_SLOT`) for an empty slot, and raw 0 decodes to a bogus policy pointer, so the next sandbox check panicked. Cyanide now writes the raw empty-slot sentinel, verifies the readback, and restores the old raw slot on every path, including failed spawns. An unexpected slot value is left unchanged and the SpringBoard spawn fallback runs instead.
+- **Boot marker hardening**: Ephemeral Jailbreak now stores and flushes both the boot UUID and the boot time at install and before signing. The launch check purges stale records, prefix files and iGG aliases when the boot marker is missing or changed, so an interrupted activation cannot leave a half-signed prefix behind.
+- **Signing retries**: Activate iGG makes core Mach-O files writable before signing, retries CoreTrust signing once, does not cache a failed RSA key creation, and retries RSA signing briefly. The failure text now includes the binary name and the signing sub-error.
+- **Exact alert text**: the Activate iGG and Open iGG alerts show the failure message from Cyanide instead of a generic message.
+- The 2.0.19 fixes remain: local helper `posix_spawn`, root helper re-run with the CoreTrust persona entitlement, MCM bundle and data containers, iOS 27 containerized LaunchServices registration with fallbacks, LaunchServices entitlements, and the 30-second helper wait.
+
+Version 2.0.19 fixed iGG activation on stock iOS 27:
 
 - **Helper spawn from Cyanide**: Cyanide clears its own sandbox label slot with Terminus KRW for one local `posix_spawn` call and restores the slot after the call. The helper is no longer blocked by SpringBoard's missing `process-exec` allowance. The SpringBoard spawn stays as a fallback.
 - **Root helper and MCM containers**: the signed helper re-runs itself as root with the CoreTrust persona entitlement. It creates the `MCMAppContainer` bundle container and `MCMAppDataContainer` data container, copies the signed iGG bundle into the bundle container, and writes the container paths into the registration record.
@@ -33,8 +41,8 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - **CI build fix**: the bundled ChOma license file is named `LICENSE-ChOma` so Xcode does not produce two `LICENSE` resources for `Cyanide.app`.
 - Version 2.0.14 added **Activate iGG** for the iOSGods iGG package from https://iosgods.com/igg in Settings → Ephemeral Jailbreak: it patches iGG's rootful paths (including the `/Library/Frameworks/` fallback) to the temporary prefix, CoreTrust-signs the app, framework, loader and other iGG Mach-O files that have a SHA256 CodeDirectory with the App Store CodeDirectory template and the embedded helper (bundled `otool` is skipped because it is SHA-1 only), creates safe `/private/var/jb` aliases to the prefix, registers `com.gamegod.igg` with SpringBoard, and opens the app. Clean alias removal deletes only symlinks that point at the Cyanide prefix.
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
-- Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
+- Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID and boot time check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.19 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.20 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
 Status: the local build and tests pass. On-device behavior is not tested on a physical iPhone.
