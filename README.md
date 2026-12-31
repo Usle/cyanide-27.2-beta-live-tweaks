@@ -1,10 +1,17 @@
-# Cyanide 2.0.21 - self-contained iGG signing and registration hardening
+# Cyanide 2.0.22 - dark terminal UI
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
 
-Version 2.0.21 makes iGG signing self-contained and hardens registration:
+Version 2.0.22 gives the app a hacker-style terminal look:
+
+- **Global terminal palette**: near-black green backgrounds, dark green panels, neon green and cyan accents, pale green text and green-gray dividers. A new `CyanideTheme` module maps UIKit semantic colors and system tints so every screen, cell, alert and control uses the same palette.
+- **Opaque dark chrome**: navigation and tab bars use opaque dark green backgrounds, neon edges and monospace titles. Tabs use terminal-style symbols, including a CPU for Home and tools for Settings.
+- **Home screen restyle**: the hero card has a dark green-to-cyan gradient, a scan-grid backdrop, a neon border and the prompt `root@cyanide:~# tweaks --live`. Cards use dark panels with thin accent borders and glow, square icon tiles, monospace labels, `>` section headers and a faint grid behind the cards.
+- **Log and Launch screens**: the Log screen has a darker background, a bordered dark banner and brighter cyan and green step and success colors. The app is locked to dark mode, so the Launch screen stays dark; in Xcode builds the LaunchScreen storyboard also shows a neon `CYANIDE` label with a dim `// SYSTEM INIT` line.
+
+Version 2.0.21 made iGG signing self-contained and hardened registration:
 
 - **No Security.framework signing**: RSA PKCS#1 v1.5 SHA-256 signing is now self-contained C code in `igg_coretrust.c`. It does not need Security.framework, SecKey or securityd, so a missing or late securityd service after reboot cannot break signing. The signing output is byte-identical to OpenSSL.
 - **DER-sorted CMS certificates**: the iGG CMS and the helper CMS now put the four certificates in DER `SET OF` order.
@@ -51,6 +58,6 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
 - Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID and boot time check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.21 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.22 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
-Status: the local build and tests pass. On-device behavior is not tested on a physical iPhone.
+Status: the local build, overlay checks and IPA checks pass. On-device behavior and the new UI appearance are not tested on a physical iPhone or simulator.
