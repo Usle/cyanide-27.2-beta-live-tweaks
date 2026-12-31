@@ -1,10 +1,17 @@
-# Cyanide 2.0.18 - iGG signing and registration fallback fixes
+# Cyanide 2.0.19 - iGG helper spawn and iOS 27 registration fixes
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
 
-Version 2.0.18 improves iGG signing and registration fallbacks:
+Version 2.0.19 fixes iGG activation on stock iOS 27:
+
+- **Helper spawn from Cyanide**: Cyanide clears its own sandbox label slot with Terminus KRW for one local `posix_spawn` call and restores the slot after the call. The helper is no longer blocked by SpringBoard's missing `process-exec` allowance. The SpringBoard spawn stays as a fallback.
+- **Root helper and MCM containers**: the signed helper re-runs itself as root with the CoreTrust persona entitlement. It creates the `MCMAppContainer` bundle container and `MCMAppDataContainer` data container, copies the signed iGG bundle into the bundle container, and writes the container paths into the registration record.
+- **iOS 27 LaunchServices registration**: the helper calls `registerContainerizedApplicationWithInfoDictionaries:operationUUID:requestContext:saveObserver:registrationError:`. It accepts a nil `registrationError` as success and checks the new bundle path with `LSApplicationProxy`. It falls back to legacy dictionary registration, `registerApplication:`, and a LaunchServices database rebuild.
+- **Registration entitlements**: the helper signature now includes `com.apple.private.coreservices.lsaw`, `com.apple.private.coreservices.can-register-install-results`, and `com.apple.private.installcoordinationd.daemon`. Cyanide waits up to 30 seconds for the helper result.
+
+Version 2.0.18 improved iGG signing and registration fallbacks:
 
 - **Core Mach-O patching**: activation patches every core Mach-O file in the iGG package (the app, framework, `libloader`, `iGameGodLoader`, `iGSpoof` and `bfdecrypttweak`) before CoreTrust signing. No rootful boundary path remains in a signed core file, and each slice is patched once.
 - **ChOma and fat-slice fixes**: the host CPU query uses the correct structure sizes and arm64e subtype mask. Fat signing picks the arm64e ABI v2 slice even when host detection fails, and the stream bounds and expand checks are fixed.
@@ -28,6 +35,6 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
 - Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.18 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.19 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
 Status: the local build and tests pass. On-device behavior is not tested on a physical iPhone.

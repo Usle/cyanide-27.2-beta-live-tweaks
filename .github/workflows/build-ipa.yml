@@ -1,4 +1,4 @@
-name: Build Cyanide 2.0.18 IPA
+name: Build Cyanide 2.0.19 IPA
 
 on:
   push:
@@ -79,7 +79,7 @@ jobs:
           cd upstream
           python3 - <<'PY'
           import pathlib, plistlib, subprocess, zipfile
-          ipa = pathlib.Path("build/Cyanide-2.0.18.ipa")
+          ipa = pathlib.Path("build/Cyanide-2.0.19.ipa")
           assert ipa.is_file(), ipa
           z = zipfile.ZipFile(ipa)
           names = z.namelist()
@@ -88,8 +88,8 @@ jobs:
           assert not any("_CodeSignature" in n for n in names), "IPA is signed"
           info = plistlib.loads(z.read("Payload/Cyanide.app/Info.plist"))
           print("version", info.get("CFBundleShortVersionString"), info.get("CFBundleVersion"))
-          assert info["CFBundleShortVersionString"] == "2.0.18", info
-          assert str(info["CFBundleVersion"]) == "2000018", info
+          assert info["CFBundleShortVersionString"] == "2.0.19", info
+          assert str(info["CFBundleVersion"]) == "2000019", info
           exe = pathlib.Path("/tmp/verify-Cyanide")
           exe.write_bytes(z.read("Payload/Cyanide.app/Cyanide"))
           exe.chmod(0o755)
@@ -102,15 +102,15 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Cyanide-2.0.18-unsigned-ipa
-          path: upstream/build/Cyanide-2.0.18.ipa
+          name: Cyanide-2.0.19-unsigned-ipa
+          path: upstream/build/Cyanide-2.0.19.ipa
           if-no-files-found: error
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: Cyanide 2.0.18 - iGG signing and registration fallback fixes
-          body_path: upstream/RELEASE_NOTES_2.0.18.md
-          files: upstream/build/Cyanide-2.0.18.ipa
+          name: Cyanide 2.0.19 - iGG helper spawn and iOS 27 registration fixes
+          body_path: upstream/RELEASE_NOTES_2.0.19.md
+          files: upstream/build/Cyanide-2.0.19.ipa
           fail_on_unmatched_files: true
