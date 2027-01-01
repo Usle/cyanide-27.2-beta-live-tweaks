@@ -1,8 +1,17 @@
-# Cyanide 2.0.25 - Activate iGG stuck fix
+# Cyanide 2.0.26 - iGG permissions and app injection
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
+
+Version 2.0.26 gives iGG more permissions and adds app injection:
+
+- **60 iGG entitlements**: the iGG app binary keeps its 40 original keys and adds container, LaunchServices, MobileInstallation, launch, developer-mode and library-validation keys. CoreTrust signing embeds the merged XML entitlements list, removes the DER entitlements blob and updates the entitlements hash in both CodeDirectories.
+- **Inject iGG into App**: pick a user app. Cyanide opens it, writes its bundle entry in `config.plist`, attaches a named Duo session for that app, grants sandbox extensions for the iGG prefix, `/var/jb`, the iGG data folder and the Decrypted folder, and dlopens the signed iGGLoader.dylib into it. If the loader fails, Cyanide tries iGameGod.framework directly.
+- **Real folders are handled**: if `/var/mobile/Library/iGameGod` or `/var/mobile/Documents/Decrypted` is a real folder instead of a link into the prefix, Cyanide writes the config there too and grants the resolved real paths.
+- **One Duo session per run**: Inject iGG uses the only Duo target session in the current Cyanide run. Run it before any SpringBoard tool, or close and reopen Cyanide first.
+- Activate iGG still needs its registration helper to spawn. Injection does not use the iGG app icon or helper.
+- Gravity Lite is unchanged from 2.0.25.
 
 Version 2.0.25 fixes the Activate iGG hang:
 
@@ -81,6 +90,6 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
 - Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID and boot time check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.25 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.26 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
-Status: the local build, overlay checks and IPA checks pass. On-device behavior is not tested on a physical iPhone or simulator: the 2.0.25 Activate iGG path now fails fast with an alert when the helper cannot start, instead of hanging on "Running". Gravity Lite (2.0.23) is unchanged.
+Status: the local build, overlay checks and IPA checks pass. On-device behavior is not tested on a physical iPhone or simulator: iGG has 60 entitlements, and Inject iGG into App is new; whether TXM/AMFI accepts the signed loader inside an App Store app and whether the iGG menu appears there are unverified. Gravity Lite (2.0.23) is unchanged.
