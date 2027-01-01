@@ -1,8 +1,15 @@
-# Cyanide 2.0.24 - Activate iGG crash fix
+# Cyanide 2.0.25 - Activate iGG stuck fix
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
+
+Version 2.0.25 fixes the Activate iGG hang:
+
+- **No false registration success**: Activate iGG no longer treats SpringBoard's `applicationIsInstalled:` reply as proof that iGG is registered. On iOS 27 SpringBoard's legacy registration and database rebuild return 0 for iGG, so the old fallback reported success and stored the activated flag.
+- **No blocking open**: the old open step called `openApplicationWithBundleID:` on SpringBoard's main thread up to 25 times. For an app LaunchServices never registered that holds SpringBoard for about 50 s, trips the Duo hold limit (45 s) and leaves the action lock held ("Running - stay here until complete"). Cyanide now opens iGG from its own process on a separate thread with a 4 second wait.
+- **Helper is the only registration path**: if the helper cannot start, Activate iGG fails fast with the exact error and releases the action lock. The activated flag is set only after the helper reports OK, and the old flag value is ignored, so Open iGG asks for a new activation.
+- Gravity Lite is unchanged from 2.0.24 (same as 2.0.23).
 
 Version 2.0.24 fixes the Activate iGG restart:
 
@@ -74,6 +81,6 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
 - Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID and boot time check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.24 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.25 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
-Status: the local build, overlay checks and IPA checks pass. On-device behavior is not tested on a physical iPhone or simulator: the 2.0.24 Activate iGG path may still fail to start the helper, but it now shows an alert with the spawn error instead of restarting the phone. Gravity Lite (2.0.23) is unchanged.
+Status: the local build, overlay checks and IPA checks pass. On-device behavior is not tested on a physical iPhone or simulator: the 2.0.25 Activate iGG path now fails fast with an alert when the helper cannot start, instead of hanging on "Running". Gravity Lite (2.0.23) is unchanged.
