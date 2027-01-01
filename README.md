@@ -1,8 +1,17 @@
-# Cyanide 2.0.22 - dark terminal UI
+# Cyanide 2.0.23 - Gravity Lite shake start
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
+
+Version 2.0.23 changes Gravity Lite and the Open iGG guard:
+
+- **Shake start**: Activate now only arms Gravity Lite. The icons stay in place and tappable until a home screen shake starts the fall. The shake detector uses the 120 Hz motion feed with a 1.5 g double-hit or 2.6 g spike threshold.
+- **Tappable falling icons**: the live overlay is interactive and sits inside the icon list's scroll view, so taps open apps while the icons move.
+- **Page swipe sync**: a 0.12 s poll moves gravity to the new current page after a swipe, puts the old page icons back and keeps the dock group on.
+- **Faster physics**: the fall runs at the display refresh rate with the 120 Hz motion feed.
+- **Open iGG guard**: Open iGG reopens the app registered by Activate iGG on this boot instead of launching a second copy.
+- Chinese strings and the Gravity Lite description are updated.
 
 Version 2.0.22 gives the app a hacker-style terminal look:
 
@@ -58,6 +67,6 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
 - Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID and boot time check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.22 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.23 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
-Status: the local build, overlay checks and IPA checks pass. On-device behavior and the new UI appearance are not tested on a physical iPhone or simulator.
+Status: the local build, overlay checks and IPA checks pass. On-device behavior, the shake start, tap handling, page swipe sync, the 120 Hz rate and the new UI appearance are not tested on a physical iPhone or simulator.
