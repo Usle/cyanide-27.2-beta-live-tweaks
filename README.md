@@ -1,10 +1,17 @@
-# Cyanide 2.0.23 - Gravity Lite shake start
+# Cyanide 2.0.24 - Activate iGG crash fix
 
 Overlay for [kolbicz/Cyanide-terminus](https://github.com/kolbicz/Cyanide-terminus) Beta 8 (`e0576d6`).
 
 It adds full Terminus RemoteCall and live tweak support for the iOS 27.2 beta builds `24B5084k`, `24B5089g`, `24B5099f` and `24B5110a` on 34 iPhone models (iPhone 12 to iPhone 19, 136 pairs). Allproc and PID-hash anchors come from the pinned Ping-2o/ios-offsets-db kernelcache data. The live layout resolver still proves the process, task and thread fields at run time.
 
-Version 2.0.23 changes Gravity Lite and the Open iGG guard:
+Version 2.0.24 fixes the Activate iGG restart:
+
+- **No sandbox label write**: Activate iGG no longer writes Cyanide's own sandbox label slot (`label + off_label_l_perpolicy_sandbox`) with Terminus KRW. XNU allocates MAC labels from the read-only "MAC Labels" zone (`ZC_READONLY`, changed only through `zalloc_ro_update_field`), and on iOS 27 the KRW store is done by the kernel itself (socket carrier), so the store to the read-only label page panics. The local helper spawn from Cyanide is disabled, and `terminus_sbx_spawn_process` fails closed without any kernel write.
+- **SpringBoard helper spawn**: SpringBoard now gets the `com.apple.sandbox.executable` extension class for the helper file and the prefix `tmp` folder, in addition to the read-write grants. If SpringBoard still cannot start the helper, the alert shows the exact `posix_spawn` return code.
+- **Activity log**: the `igg_sign.m` lines (`[IGG]` and `[SBX-T]`) are now mirrored into the in-app Activity log.
+- Gravity Lite 2.0.23 is unchanged.
+
+Version 2.0.23 changed Gravity Lite and the Open iGG guard:
 
 - **Shake start**: Activate now only arms Gravity Lite. The icons stay in place and tappable until a home screen shake starts the fall. The shake detector uses the 120 Hz motion feed with a 1.5 g double-hit or 2.6 g spike threshold.
 - **Tappable falling icons**: the live overlay is interactive and sits inside the icon list's scroll view, so taps open apps while the icons move.
@@ -67,6 +74,6 @@ Version 2.0.16 fixed iGG activation after the 2.0.15 log showed the exact failur
 - Tweak injection into other App Store apps is still not available: iOS 27 TXM/AMFI checks and app sandboxes block iGGLoader inside other apps. Load Installed Tweaks still tries `dlopen`/`CyanideTweakInit` in SpringBoard for standalone `.dylib` files.
 - Includes the 2.0.13 changes: Fun Tweaks, Gravity Lite fixes for iOS 26+, Ephemeral Jailbreak `.deb` installs (including `data.tar.lzma` and the iGG package), and the Ephemeral Jailbreak workspace for iPhone 15 Pro (`iPhone16,1`) on the iOS 27.2 beta builds. The `.deb` inbox, package records and prefix are deleted by Cyanide's Reboot button before reboot, and on the first Cyanide launch after any other reboot (boot UUID and boot time check). No launch daemon is created and the sealed system volume is not changed. `.deb` files that use `data.tar.zst` are not supported.
 
-`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.23 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
+`apply_overlay.py.b64` is the gzip and base64 form of the overlay script. The workflow decodes it, applies it to upstream Beta 8, which applies the 2.0.24 source delta with `git apply`; regenerates the support matrix; runs the layout, profile and localization tests; builds the unsigned arm64e IPA with `build.sh`; checks the IPA and publishes it on a `v*` tag release.
 
-Status: the local build, overlay checks and IPA checks pass. On-device behavior, the shake start, tap handling, page swipe sync, the 120 Hz rate and the new UI appearance are not tested on a physical iPhone or simulator.
+Status: the local build, overlay checks and IPA checks pass. On-device behavior is not tested on a physical iPhone or simulator: the 2.0.24 Activate iGG path may still fail to start the helper, but it now shows an alert with the spawn error instead of restarting the phone. Gravity Lite (2.0.23) is unchanged.
