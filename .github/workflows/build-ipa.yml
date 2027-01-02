@@ -1,4 +1,4 @@
-name: Build Cyanide 2.0.27 IPA
+name: Build Cyanide 2.0.30 IPA
 
 on:
   push:
@@ -17,25 +17,18 @@ jobs:
       - name: Checkout overlay
         uses: actions/checkout@v4
 
-      - name: Clone Cyanide Beta 8 upstream
+      - name: Clone Cyanide Beta 12 upstream
         run: |
           git clone --no-checkout https://github.com/kolbicz/Cyanide-terminus.git upstream
-          git -C upstream checkout e0576d6d4675697eab3461e71c0bf74562785966
-
-      - name: Fetch ios-offsets-db kernelcache anchors
-        run: |
-          mkdir -p "$RUNNER_TEMP/overlay"
-          curl -fsSL https://raw.githubusercontent.com/Ping-2o/ios-offsets-db/ba8c984a9b23369835d97552f7090554494167b1/data/offsets.db.gz | gunzip > "$RUNNER_TEMP/overlay/offsets.db"
+          git -C upstream checkout 81065099c23da49ed476ce9aa012832c2c8e6b3e
 
       - name: Apply overlay
-        env:
-          OFFSETS_DB: ${{ runner.temp }}/overlay/offsets.db
         run: |
           python3 - <<'PY'
-          import base64, gzip, os, pathlib, subprocess, sys
+          import base64, gzip, pathlib, subprocess, sys
           script = pathlib.Path("apply_overlay.py")
           script.write_bytes(gzip.decompress(base64.b64decode(pathlib.Path("apply_overlay.py.b64").read_bytes())))
-          subprocess.run([sys.executable, str(script), "upstream", os.environ["OFFSETS_DB"]], check=True)
+          subprocess.run([sys.executable, str(script), "upstream"], check=True)
           PY
 
       - name: Regenerate support matrix and run checks
@@ -79,7 +72,7 @@ jobs:
           cd upstream
           python3 - <<'PY'
           import pathlib, plistlib, subprocess, zipfile
-          ipa = pathlib.Path("build/Cyanide-2.0.27.ipa")
+          ipa = pathlib.Path("build/Cyanide-2.0.30.ipa")
           assert ipa.is_file(), ipa
           z = zipfile.ZipFile(ipa)
           names = z.namelist()
@@ -88,8 +81,8 @@ jobs:
           assert not any("_CodeSignature" in n for n in names), "IPA is signed"
           info = plistlib.loads(z.read("Payload/Cyanide.app/Info.plist"))
           print("version", info.get("CFBundleShortVersionString"), info.get("CFBundleVersion"))
-          assert info["CFBundleShortVersionString"] == "2.0.27", info
-          assert str(info["CFBundleVersion"]) == "2000027", info
+          assert info["CFBundleShortVersionString"] == "2.0.30", info
+          assert str(info["CFBundleVersion"]) == "2000030", info
           exe = pathlib.Path("/tmp/verify-Cyanide")
           exe.write_bytes(z.read("Payload/Cyanide.app/Cyanide"))
           exe.chmod(0o755)
@@ -102,15 +95,15 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Cyanide-2.0.27-unsigned-ipa
-          path: upstream/build/Cyanide-2.0.27.ipa
+          name: Cyanide-2.0.30-unsigned-ipa
+          path: upstream/build/Cyanide-2.0.30.ipa
           if-no-files-found: error
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: Cyanide 2.0.27 - Activate iGG through installd
-          body_path: upstream/RELEASE_NOTES_2.0.27.md
-          files: upstream/build/Cyanide-2.0.27.ipa
+          name: Cyanide 2.0.30 - Beta 12 base and iGG hardening
+          body_path: upstream/RELEASE_NOTES_2.0.30.md
+          files: upstream/build/Cyanide-2.0.30.ipa
           fail_on_unmatched_files: true
